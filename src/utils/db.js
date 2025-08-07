@@ -1,35 +1,27 @@
-// db.js (Updated)
 import { openDB } from 'idb';
 
-const DB_NAME = 'LeanPWA';
-const STORE_NAME = 'audit_entries';
+const DB_NAME = 'AuditDB';
+const STORE_NAME = 'audits';
 
 export const initDB = async () => {
   return openDB(DB_NAME, 1, {
     upgrade(db) {
       if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+        db.createObjectStore(STORE_NAME, {
+          keyPath: 'id',
+          autoIncrement: true,
+        });
       }
     },
   });
 };
 
-export const saveEntry = async (entry) => {
+export const addAudit = async (auditData) => {
   const db = await initDB();
-  await db.add(STORE_NAME, entry);
+  await db.add(STORE_NAME, auditData);
 };
 
-export const getAllEntries = async () => {
+export const getAllAudits = async () => {
   const db = await initDB();
-  return await db.getAll(STORE_NAME);
-};
-
-export const deleteEntry = async (id) => {
-  const db = await initDB();
-  await db.delete(STORE_NAME, id);
-};
-
-export const updateEntry = async (entry) => {
-  const db = await initDB();
-  await db.put(STORE_NAME, entry); // `put` updates or inserts
+  return db.getAll(STORE_NAME);
 };
