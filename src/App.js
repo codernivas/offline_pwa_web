@@ -1,50 +1,33 @@
-import React, { useState, useEffect } from 'react';
-import TaskForm from './components/TaskForm';
-import TaskList from './components/TaskList';
-import LoginPage from './components/LoginPage';
-import { getAllTasks } from './utils/db';
+import React, { useEffect, useState } from "react"
+import OfflineAuditForm from "./components/OfflineAuditForm"
+import OfflineAuditTable from "./components/OfflineAuditTable"
 
-const App = () => {
-  const [user, setUser] = useState(null);
-  const [tasks, setTasks] = useState([]);
+function App() {
+  const [refresh, setRefresh] = useState(0)
+  const [browserTZ, setBrowserTZ] = useState("") // fallback
 
   useEffect(() => {
-    const u = localStorage.getItem('user');
-    if (u) setUser(JSON.parse(u));
-  }, []);
-
-  const loadTasks = async () => {
-    const all = await getAllTasks();
-
-    if (user?.role === 'admin') {
-      setTasks(all);
-    } else if (user?.role === 'siteAdmin') {
-      setTasks(all.filter((t) => t.user === user.username || t.createdBy === user.username));
-    } else {
-      setTasks(all.filter((t) => t.user === user.username || t.createdBy === user.username));
-    }
-  };
-
-  useEffect(() => {
-    if (user) loadTasks();
-  }, [user]);
-
-  if (!user) return <LoginPage onLogin={setUser} />;
+    // Fetch timezone based on IP (not system settings)
+    fetch("https://ipapi.co/json/")
+      .then((res) => res.json())
+      .then((data) => {
+        console.log("GeoIP Timezone:", data.timezone)
+        setBrowserTZ(data.timezone)
+      })
+      .catch((err) => {
+        console.error("Failed to get timezone from IP", err)
+      })
+  }, [])
+  console.log("browserTZ", browserTZ)
+  const handleRefresh = () => setRefresh((r) => r + 1)
 
   return (
-    <div style={{ padding: 20 }}>
-      <h2>Welcome {user.username} ({user.role})</h2>
-      <button
-        onClick={() => {
-          localStorage.removeItem('user');
-          setUser(null);
-        }}
-      >Logout</button>
-
-      <TaskForm currentUser={user} reloadTasks={loadTasks} />
-      <TaskList tasks={tasks} currentUser={user} reloadTasks={loadTasks} />
+    <div style={{ padding: 24 }}>
+      <OfflineAuditForm onSaved={handleRefresh} primaryTimeZone={browserTZ} />
+      <hr />
+      <OfflineAuditTable refresh={refresh} />
     </div>
-  );
-};
+  )
+}
 
-export default App;
+export default App

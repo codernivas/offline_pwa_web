@@ -1,39 +1,35 @@
+// db.js (Updated)
 import { openDB } from 'idb';
 
-const DB_NAME = 'OfflineTodoDB';
+const DB_NAME = 'LeanPWA';
+const STORE_NAME = 'audit_entries';
 
 export const initDB = async () => {
   return openDB(DB_NAME, 1, {
     upgrade(db) {
-      if (!db.objectStoreNames.contains('tasks')) {
-        const store = db.createObjectStore('tasks', { keyPath: 'id', autoIncrement: true });
-        store.createIndex('user', 'user');
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
       }
     },
   });
 };
 
-export const addTask = async (task) => {
+export const saveEntry = async (entry) => {
   const db = await initDB();
-  await db.add('tasks', task);
+  await db.add(STORE_NAME, entry);
 };
 
-export const getTasksByUser = async (user) => {
+export const getAllEntries = async () => {
   const db = await initDB();
-  return await db.getAllFromIndex('tasks', 'user', user);
+  return await db.getAll(STORE_NAME);
 };
 
-export const updateTask = async (updatedTask) => {
+export const deleteEntry = async (id) => {
   const db = await initDB();
-  await db.put('tasks', updatedTask);
+  await db.delete(STORE_NAME, id);
 };
 
-export const deleteTask = async (id) => {
+export const updateEntry = async (entry) => {
   const db = await initDB();
-  await db.delete('tasks', id);
-};
-
-export const getAllTasks = async () => {
-  const db = await initDB();
-  return await db.getAll('tasks');
+  await db.put(STORE_NAME, entry); // `put` updates or inserts
 };
